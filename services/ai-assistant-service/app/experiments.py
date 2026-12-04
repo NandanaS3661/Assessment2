@@ -277,7 +277,17 @@ async def e5(eval_set):
 
 
 async def e6(eval_set):
-    thresholds = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75]
+    # ada-002 gives high cosine scores even for unrelated text, text-embedding-3-* gives lower ones,
+    # so the sweep range depends on which embedding deployment is in use
+    if "ada" in settings.embedding_deployment.lower():
+        thresholds = [0.65, 0.70, 0.72, 0.74, 0.76, 0.78, 0.80, 0.82, 0.85, 0.88, 0.90]
+    else:
+            # ada-002 gives high cosine scores even for unrelated text, text-embedding-3-* gives lower ones,
+            # so the sweep range depends on which embedding deployment is in use
+            if "ada" in settings.embedding_deployment.lower():
+                thresholds = [0.65, 0.70, 0.72, 0.74, 0.76, 0.78, 0.80, 0.82, 0.85, 0.88, 0.90]
+            else:
+                thresholds = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75]
     ans = _qs(eval_set, "answerable", "multi_document")
     una = _qs(eval_set, "unanswerable")
     u = Usage()

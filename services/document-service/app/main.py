@@ -31,7 +31,12 @@ _health_cache = {"t": 0.0, "ok": False, "error": None}
 def container():
     if not CONN or "<" in CONN:
         raise ApiError(503, "BLOB_NOT_CONFIGURED", "AZURE_STORAGE_CONNECTION_STRING is not set")
-    return BlobServiceClient.from_connection_string(CONN).get_container_client(CONTAINER)
+    try:
+        return BlobServiceClient.from_connection_string(CONN).get_container_client(CONTAINER)
+    except ValueError as exc:   # malformed connection string
+        raise ApiError(503, "BLOB_CONFIG_INVALID",
+                       f"AZURE_STORAGE_CONNECTION_STRING is not valid ({exc}). Copy the full 'Connection string' "
+                       "from Storage account > Access keys")
 
 
 def safe_name(name: str) -> str:

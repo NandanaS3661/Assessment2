@@ -19,8 +19,12 @@ class Settings:
     aoai_endpoint: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_ENDPOINT", ""))
     aoai_key: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_API_KEY", ""))
     aoai_api_version: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_API_VERSION", "2024-10-21"))
-    chat_deployment: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT", "gpt-4.1"))
+    chat_deployment: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT", "gpt-5.1"))
     embedding_deployment: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"))
+    # Reasoning models (gpt-5.x, o-series): "auto" detects from the deployment name; set true/false to override
+    reasoning_model: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_REASONING_MODEL", "auto"))
+    reasoning_effort: str = field(default_factory=lambda: os.getenv("REASONING_EFFORT", "none"))
+    reasoning_token_budget: int = field(default_factory=lambda: _i("REASONING_TOKEN_BUDGET", 0))
     llm_timeout: float = field(default_factory=lambda: _f("LLM_TIMEOUT_SECONDS", 30))
     llm_max_retries: int = field(default_factory=lambda: _i("LLM_MAX_RETRIES", 4))
 
@@ -63,8 +67,8 @@ class Settings:
     audit_jsonl: str = field(default_factory=lambda: os.getenv("AUDIT_JSONL_PATH", "/data/audit.jsonl"))
 
     # Pricing (USD per 1M tokens) for cost estimates - update to your deployment's current price
-    price_input: float = field(default_factory=lambda: _f("PRICE_INPUT_PER_1M", 2.00))
-    price_output: float = field(default_factory=lambda: _f("PRICE_OUTPUT_PER_1M", 8.00))
+    price_input: float = field(default_factory=lambda: _f("PRICE_INPUT_PER_1M", 1.25))
+    price_output: float = field(default_factory=lambda: _f("PRICE_OUTPUT_PER_1M", 10.00))
     price_embedding: float = field(default_factory=lambda: _f("PRICE_EMBEDDING_PER_1M", 0.02))
     usd_to_inr: float = field(default_factory=lambda: _f("USD_TO_INR", 84.0))
 
@@ -75,9 +79,19 @@ class Settings:
     # Evaluation / experiments
     eval_dir: str = field(default_factory=lambda: os.getenv("EVAL_DIR", "/app/eval"))
 
+    @property
+    def is_reasoning_model(self) -> bool:
+        if self.reasoning_model.lower() in ("true", "1", "yes"):
+            return True
+        if self.reasoning_model.lower() in ("false", "0", "no"):
+            return False
+        name = self.chat_deployment.lower()
+        return name.startswith(("gpt-5", "o1", "o3", "o4")) or "gpt-5" in name
+
     def public(self) -> dict:
         """Non-secret view for /ai/config and the audit log."""
         d = asdict(self)
+        d["is_reasoning_model"] = self.is_reasoning_model
         for k in ("aoai_key", "blob_conn"):
             d[k] = "***set***" if d[k] and "<" not in d[k] else "NOT SET"
         return d

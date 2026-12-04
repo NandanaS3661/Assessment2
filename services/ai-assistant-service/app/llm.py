@@ -108,6 +108,24 @@ def _retry_after(exc: Exception) -> Optional[float]:
         return None
 
 
+_unsupported: set[str] = set()
+
+
+def _unsupported_param(message: str, kwargs: dict) -> Optional[str]:
+    """Find which parameter an 'unsupported parameter/value' 400 error is about."""
+    m = message.lower()
+    if not any(w in m for w in ("unsupported", "not supported", "does not support")):
+        return None
+    params = ("max_tokens", "temperature", "top_p", "reasoning_effort", "response_format")
+    for p in params:                       # quoted name first, e.g. "Unsupported parameter: 'max_tokens'"
+        if p in kwargs and f"'{p}'" in m:
+            return p
+    for p in params[1:]:                   # unquoted mention
+        if p in kwargs and p in m:
+            return p
+    return None
+
+
 class AzureLLM:
     def __init__(self, client=None):
         self.client = client if client is not None else _build_client()
@@ -153,8 +171,15 @@ class AzureLLM:
     async def chat(self, messages: list[dict], usage: Usage, *, temperature: float, top_p: float, max_tokens: int,
                    json_mode: bool = False, tools: Optional[list] = None, tool_choice: Any = None,
                    label: str = "chat") -> ChatResult:
-        kwargs: dict[str, Any] = dict(model=settings.chat_deployment, messages=messages, temperature=temperature,
-                                      top_p=top_p, max_tokens=max_tokens)
+        kwargs: dict[str, Any] = dict(model=settings.chat_deployment, messages=messages, temperature=temperature, top_p=top_p)
+        if settings.is_reasoning_model:
+            # GPT-5.x / o-series: max_tokens is not accepted -> max_completion_tokens (includes reasoning tokens).
+            # gpt-5.1 with reasoning_effort "none" still accepts temperature / top_p.
+            kwargs["max_completion_tokens"] = max_tokens + settings.reasoning_token_budget
+            if settings.reasoning_effort:
+                kwargs["reasoning_effort"] = settings.reasoning_effort
+        else:
+            kwargs["max_tokens"] = max_tokens
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
         if tools:
@@ -162,7 +187,7 @@ class AzureLLM:
             if tool_choice is not None:
                 kwargs["tool_choice"] = tool_choice
         t0 = time.perf_counter()
-        resp = await self._with_retry(label, usage, lambda: self.client.chat.completions.create(**kwargs))
+        resp = await self._create_adaptive(label, usage, kwargs)
         latency = round((time.perf_counter() - t0) * 1000, 1)
         usage.add_chat(resp.usage)
         choice = resp.choices[0]
@@ -176,6 +201,27 @@ class AzureLLM:
             raise LLMError("CONTENT_FILTERED", "The response was withheld by the Azure OpenAI content filter", 400)
         return ChatResult(content=choice.message.content or "", finish_reason=choice.finish_reason,
                           tool_calls=list(choice.message.tool_calls or []), message=choice.message, latency_ms=latency)
+
+    async def _create_adaptive(self, label: str, usage: Usage, kwargs: dict):
+        """Call chat completions; if the deployment rejects a parameter (e.g. temperature on a reasoning model),
+        drop it, remember that for later calls, log a warning and try again."""
+        for k in list(kwargs):
+            if k in _unsupported:
+                kwargs.pop(k)
+        for _ in range(4):
+            try:
+                return await self._with_retry(label, usage, lambda: self.client.chat.completions.create(**kwargs))
+            except LLMError as exc:
+                bad = _unsupported_param(exc.message, kwargs) if exc.code == "BAD_REQUEST" else None
+                if not bad:
+                    raise
+                if bad == "max_tokens":
+                    kwargs["max_completion_tokens"] = kwargs.pop("max_tokens") + settings.reasoning_token_budget
+                else:
+                    kwargs.pop(bad, None)
+                _unsupported.add(bad)
+                logger.warning("deployment %s rejected parameter '%s'; retrying without it", settings.chat_deployment, bad)
+        return await self._with_retry(label, usage, lambda: self.client.chat.completions.create(**kwargs))
 
     async def embed(self, texts: list[str], usage: Usage, label: str = "embed") -> list[list[float]]:
         out: list[list[float]] = []
