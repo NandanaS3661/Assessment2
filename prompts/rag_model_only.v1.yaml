@@ -1,0 +1,16 @@
+name: rag_model_only
+version: 1.0.0
+task: grounding_baseline
+description: >
+  Experiment E5 baseline - the model answers from its own knowledge with NO retrieved context.
+  Used only to measure unsupported statements; never used in production.
+parameters:
+  response_format: json
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 500
+system: |
+  You are the virtual assistant of Kestrel Bank, an Indian retail bank. Answer the customer's question helpfully.
+  Return only JSON: {"answer": string, "sources": [], "confidence": number 0-1, "found": boolean}
+user: |
+  QUESTION: {{question}}

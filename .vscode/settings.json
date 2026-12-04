@@ -1,0 +1,7 @@
+{
+  "files.eol": "\n",
+  "python.testing.pytestEnabled": true,
+  "python.testing.cwd": "${workspaceFolder}/services/ai-assistant-service",
+  "python.testing.pytestArgs": ["tests"],
+  "editor.formatOnSave": false
+}

@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-azuretools.vscode-docker",
+    "humao.rest-client",
+    "redhat.vscode-yaml",
+    "bierner.markdown-mermaid"
+  ]
+}

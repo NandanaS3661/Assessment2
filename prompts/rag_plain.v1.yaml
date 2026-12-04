@@ -1,0 +1,16 @@
+name: rag_plain
+version: 1.0.0
+task: policy_qa_baseline
+description: >
+  Experiment E1 variant A - plain prompt baseline. No system prompt, no rules, no output format.
+  Used only for experiments; never used in production.
+parameters:
+  response_format: text
+  temperature: 0.1
+  top_p: 1.0
+  max_tokens: 500
+system: ""
+user: |
+  {{context}}
+
+  Answer this question: {{question}}

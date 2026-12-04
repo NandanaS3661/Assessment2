@@ -1,0 +1,22 @@
+KESTREL BANK - CUSTOMER COMPLAINT REDRESSAL POLICY
+Version 2.0, effective 1 March 2026
+
+1. How to complain
+Customers can register a complaint through the mobile app (Help > Raise a complaint), the 24x7 helpline 1800-419-5577,
+e-mail to care@kestrelbank.example, or in writing at any branch. Every complaint receives a reference number by SMS.
+
+2. Level 1 - Branch and customer care
+Most complaints are resolved within 7 working days. Complaints about failed digital transactions follow the
+turnaround times published by the Reserve Bank of India.
+
+3. Level 2 - Principal Nodal Officer
+If a complaint is not resolved within 14 days, or the customer is not satisfied with the reply, the customer may
+escalate it to the Principal Nodal Officer at pno@kestrelbank.example. The Nodal Officer replies within 10 working days.
+
+4. Level 3 - RBI Ombudsman
+If the complaint is not resolved within 30 days of the bank receiving it, or the customer is not satisfied with the
+bank's final reply, the customer may approach the RBI Ombudsman under the Reserve Bank - Integrated Ombudsman Scheme
+through cms.rbi.org.in.
+
+5. Compensation
+Where the bank is at fault, compensation is paid in line with the bank's Customer Compensation Policy.
